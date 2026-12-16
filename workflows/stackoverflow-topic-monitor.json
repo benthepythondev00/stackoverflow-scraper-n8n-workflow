@@ -1,0 +1,324 @@
+{
+  "name": "Send new Stack Overflow questions digest to Slack and Sheets",
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -320
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 400,
+        "content": "## New Stack Overflow questions digest\n\nRuns the [Stack Overflow Scraper](https://apify.com/benthepythondev/stackoverflow-scraper) Actor on a schedule, keeps only unseen questions, and sends a score and answer-state digest to Slack plus normalized Google Sheets rows.\n\n**Who it is for:** DevRel and developer support teams, technical writers, product managers and developer-tool founders watching Stack Overflow or another Stack Exchange site for new questions, unanswered threads and documentation gaps.\n\n**How it works:** set your search terms, site, tag and sort below, attach an Apify token, run once to confirm rows, then activate the schedule. Seen question IDs live in n8n workflow static data for 30 days, so no database is needed.\n\n**Requirements:** an Apify API token in a Header Auth credential named `Authorization: Bearer YOUR_APIFY_TOKEN`. Replace the Slack webhook and Google Sheet placeholders before activating. Stack Overflow content is CC BY-SA 4.0; keep the question links and attribution.\n\nCosts come from Apify pay-per-event pricing on the Actor page. Adjust `searchTerms`, `tagged` and `maxPerTerm` in **Set search settings**."
+      }
+    },
+    {
+      "name": "Configure your search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -140,
+        -300
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 240,
+        "content": "### 1. Configure your search\nEdit **Set search settings**. `searchTerms` is a comma-separated list such as `asyncio, pandas merge`; each term is searched separately. `site` is a Stack Exchange slug such as `stackoverflow` or `serverfault`. `tagged` restricts to a tag such as `python` (leave empty for all). `sort` accepts `relevance`, `votes`, `activity` or `creation`. `maxPerTerm` accepts 1 to 100. `minScore` drops low-score questions and `onlyUnanswered` keeps only zero-answer questions. Keep limits small for a daily monitor."
+      }
+    },
+    {
+      "name": "Daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -440,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set search settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1a2b3d4e5f1",
+              "name": "searchTerms",
+              "value": "asyncio, pandas merge",
+              "type": "string"
+            },
+            {
+              "id": "c1a2b3d4e5f2",
+              "name": "site",
+              "value": "stackoverflow",
+              "type": "string"
+            },
+            {
+              "id": "c1a2b3d4e5f3",
+              "name": "tagged",
+              "value": "python",
+              "type": "string"
+            },
+            {
+              "id": "c1a2b3d4e5f4",
+              "name": "sort",
+              "value": "relevance",
+              "type": "string"
+            },
+            {
+              "id": "c1a2b3d4e5f5",
+              "name": "maxPerTerm",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "c1a2b3d4e5f6",
+              "name": "minScore",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "c1a2b3d4e5f7",
+              "name": "onlyUnanswered",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "c1a2b3d4e5f8",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -300
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 190,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run Stack Overflow Scraper**. Never paste a token into the JSON export."
+      }
+    },
+    {
+      "name": "Run Stack Overflow Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        100,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~stackoverflow-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ searchTerms: String($json.searchTerms || '').split(',').map((term) => term.trim()).filter(Boolean), site: $json.site, tagged: $json.tagged || '', sort: $json.sort, maxPerTerm: $json.maxPerTerm }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Keep only new questions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        360,
+        -300
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 190,
+        "content": "### 3. Keep only new questions\nThe Code node removes the Actor `no_results` marker, drops question IDs seen in the last 30 days, applies `minScore` and `onlyUnanswered`, flattens tags and answer state, sorts by score then views, and builds the digest. If nothing is new it returns no items, so Slack and Sheets are skipped."
+      }
+    },
+    {
+      "name": "Keep new questions and build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const settings = $('Set search settings').first().json;\nconst input = $input.all().map((item) => item.json);\nconst rows = [];\nfor (const entry of input) {\n  if (Array.isArray(entry)) {\n    for (const row of entry) rows.push(row);\n  } else if (entry && typeof entry === 'object') {\n    rows.push(entry);\n  }\n}\nconst staticData = $getWorkflowStaticData('global');\nconst seen = staticData.stackoverflowSeen && typeof staticData.stackoverflowSeen === 'object' ? staticData.stackoverflowSeen : {};\nconst cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;\nfor (const [id, ts] of Object.entries(seen)) {\n  if (!ts || ts < cutoff) delete seen[id];\n}\nconst clean = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst toInt = (value) => {\n  const n = Number(value);\n  return Number.isFinite(n) ? Math.trunc(n) : 0;\n};\nconst minScore = Number.isFinite(Number(settings.minScore)) ? Number(settings.minScore) : 0;\nconst onlyUnanswered = settings.onlyUnanswered === true;\nconst fresh = [];\nfor (const row of rows) {\n  if (!row || row.status === 'no_results') continue;\n  const id = clean(row.question_id || row.link);\n  if (!id || seen[id]) continue;\n  const score = toInt(row.score);\n  const answerCount = toInt(row.answer_count);\n  if (score < minScore) continue;\n  if (onlyUnanswered && answerCount > 0) continue;\n  seen[id] = Date.now();\n  fresh.push(row);\n}\nstaticData.stackoverflowSeen = seen;\nif (!fresh.length) return [];\nconst normalize = (row) => {\n  const tags = (Array.isArray(row.tags) ? row.tags : []).map(clean).filter(Boolean);\n  const answerCount = toInt(row.answer_count);\n  return {\n    question_id: clean(row.question_id),\n    title: clean(row.title) || 'Untitled question',\n    question_url: clean(row.link),\n    site: clean(row.site) || clean(settings.site) || 'stackoverflow',\n    tags,\n    tags_text: tags.join(', '),\n    score: toInt(row.score),\n    view_count: toInt(row.view_count),\n    answer_count: answerCount,\n    is_answered: row.is_answered === true,\n    has_accepted_answer: row.has_accepted_answer === true,\n    unanswered: answerCount === 0,\n    asker: clean(row.asker) || 'Unknown user',\n    asker_reputation: toInt(row.asker_reputation),\n    created_date: clean(row.created_date),\n    last_activity_date: clean(row.last_activity_date),\n    query: clean(row.query),\n  };\n};\nconst questions = fresh\n  .map(normalize)\n  .sort((a, b) => b.score - a.score || b.view_count - a.view_count || a.title.toLowerCase().localeCompare(b.title.toLowerCase()));\nconst lines = questions.map((question, index) => {\n  const flags = [\n    `${question.score} score`,\n    `${question.view_count.toLocaleString('en-US')} views`,\n    `${question.answer_count} ${question.answer_count === 1 ? 'answer' : 'answers'}`,\n    question.has_accepted_answer ? 'accepted answer' : (question.unanswered ? 'unanswered' : 'no accepted answer'),\n  ].join(' | ');\n  const who = [\n    `${question.asker} (rep ${question.asker_reputation.toLocaleString('en-US')})`,\n    question.created_date ? `asked ${question.created_date}` : '',\n  ].filter(Boolean).join(' | ');\n  const meta = [\n    question.site,\n    question.tags_text ? `tags: ${question.tags_text}` : '',\n    who,\n  ].filter(Boolean).join(' | ');\n  return `${index + 1}. ${question.title}\\n${flags}\\n${meta}\\n${question.question_url}`;\n});\nconst terms = String(settings.searchTerms || '').split(',').map((term) => term.trim()).filter(Boolean);\nconst scope = [\n  terms.join(', '),\n  settings.tagged ? `tag ${clean(settings.tagged)}` : '',\n  clean(settings.site),\n].filter(Boolean).join(' | ');\nconst plural = questions.length === 1 ? 'question' : 'questions';\nconst digest = `Stack Overflow questions: ${questions.length} new ${plural}${scope ? ` (${scope})` : ''}\\n\\n${lines.join('\\n\\n')}\\n\\nPowered by https://apify.com/benthepythondev/stackoverflow-scraper`;\nreturn [{ json: { count: questions.length, subject: `Stack Overflow monitor: ${questions.length} new ${plural}`, digest, slackWebhookUrl: settings.slackWebhookUrl, searchTerms: terms, site: clean(settings.site), questions } }];"
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split question rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        700,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "questions",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        980,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Stack Overflow Questions"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        280
+      ],
+      "parameters": {
+        "width": 500,
+        "height": 140,
+        "content": "### 4. Deliver the digest\nReplace the Slack webhook URL in **Set search settings** and the Google Sheet ID on **Append to Google Sheets**. Both destinations receive the same new questions; disable either node if you only need one."
+      }
+    }
+  ],
+  "connections": {
+    "Daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Set search settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set search settings": {
+      "main": [
+        [
+          {
+            "node": "Run Stack Overflow Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Stack Overflow Scraper": {
+      "main": [
+        [
+          {
+            "node": "Keep new questions and build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep new questions and build digest": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split question rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split question rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "stackoverflow-topic-monitor-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

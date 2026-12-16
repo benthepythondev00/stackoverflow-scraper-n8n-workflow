@@ -1,0 +1,68 @@
+[{
+  "question_id": 27435284,
+  "title": "multiprocessing vs multithreading vs asyncio",
+  "link": "https://stackoverflow.com/questions/27435284/multiprocessing-vs-multithreading-vs-asyncio",
+  "site": "stackoverflow",
+  "tags": [
+    "python",
+    "multithreading",
+    "python-3.x",
+    "multiprocessing",
+    "python-asyncio"
+  ],
+  "score": 400,
+  "view_count": 221682,
+  "answer_count": 13,
+  "is_answered": true,
+  "has_accepted_answer": true,
+  "created_date": "2014-12-12",
+  "last_activity_date": "2024-11-10",
+  "asker": "user3654650",
+  "asker_reputation": 6433,
+  "query": "asyncio"
+},
+{
+  "question_id": 49005651,
+  "title": "How does asyncio actually work?",
+  "link": "https://stackoverflow.com/questions/49005651/how-does-asyncio-actually-work",
+  "site": "stackoverflow",
+  "tags": [
+    "python",
+    "python-3.x",
+    "python-asyncio",
+    "python-internals"
+  ],
+  "score": 390,
+  "view_count": 119171,
+  "answer_count": 6,
+  "is_answered": true,
+  "has_accepted_answer": false,
+  "created_date": "2018-02-27",
+  "last_activity_date": "2026-02-02",
+  "asker": "wvxvw",
+  "asker_reputation": 9760,
+  "query": "asyncio"
+},
+{
+  "question_id": 50757497,
+  "title": "Simplest async/await example possible in Python",
+  "link": "https://stackoverflow.com/questions/50757497/simplest-async-await-example-possible-in-python",
+  "site": "stackoverflow",
+  "tags": [
+    "python",
+    "python-3.x",
+    "asynchronous",
+    "async-await",
+    "python-asyncio"
+  ],
+  "score": 304,
+  "view_count": 443645,
+  "answer_count": 10,
+  "is_answered": true,
+  "has_accepted_answer": true,
+  "created_date": "2018-06-08",
+  "last_activity_date": "2026-10-04",
+  "asker": "Basj",
+  "asker_reputation": 48128,
+  "query": "asyncio"
+}]

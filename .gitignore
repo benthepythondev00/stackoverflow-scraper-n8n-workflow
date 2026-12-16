@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.log
+stackoverflow-questions.json
+node_modules/

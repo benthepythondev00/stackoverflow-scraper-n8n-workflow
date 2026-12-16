@@ -1,0 +1,35 @@
+# Stack Overflow Question Monitor with n8n
+
+> Importable n8n workflow and GitHub Action that run the Stack Overflow Scraper Apify Actor, keep unseen Stack Overflow or Stack Exchange questions for 30 days, flatten tags and answer state, and send a digest to Slack with optional Google Sheets rows.
+
+## Key facts
+
+- Workflow file: `workflows/stackoverflow-topic-monitor.json`
+- Actor: https://apify.com/benthepythondev/stackoverflow-scraper
+- Business: apify, publisher benthepythondev
+- Purpose: monitor new Stack Overflow or Stack Exchange questions by keyword and tag, highlight score, views, accepted answers and unanswered threads
+- Inputs: searchTerms (comma-separated), site, tagged, sort (relevance, votes, activity, creation), maxPerTerm (1 to 100), plus local minScore and onlyUnanswered filters
+- Outputs: question_id, title, question_url, site, tags, tags_text, score, view_count, answer_count, is_answered, has_accepted_answer, unanswered, asker, asker_reputation, created_date, last_activity_date, query
+- Deduplication: seen question IDs kept in n8n workflow static data for 30 days
+- Deliveries: Slack incoming webhook, Google Sheets append, or a JSON file from the GitHub Action
+- Credentials: one Apify API token in a Header Auth credential. No Stack Overflow or Stack Exchange login, proxy, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 16 December 2026 the Free plan event prices were $0.00005 per run start and $0.0015 per saved question; the Store page listed the Actor from $1.20 per 1,000 results.
+- Data licence: question content is CC BY-SA 4.0 and the Stack Exchange API terms require attribution to the Stack Exchange Network. https://stackoverflow.com/legal/api-terms-of-use
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/stackoverflow-scraper-n8n-workflow/blob/main/README.md): setup, inputs, outputs, cost and FAQ
+- [stackoverflow-topic-monitor.json](https://github.com/benthepythondev00/stackoverflow-scraper-n8n-workflow/blob/main/workflows/stackoverflow-topic-monitor.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/stackoverflow-scraper-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_stackoverflow_questions.py](https://github.com/benthepythondev00/stackoverflow-scraper-n8n-workflow/blob/main/scripts/run_stackoverflow_questions.py): standard-library Python runner
+- [real-run.json](https://github.com/benthepythondev00/stackoverflow-scraper-n8n-workflow/blob/main/examples/real-run.json): three real rows from the live Actor run on 16 December 2026
+
+## Links
+
+- Stack Overflow Scraper Actor: https://apify.com/benthepythondev/stackoverflow-scraper
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- n8n HTTP Request node: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/
+- Stack Exchange API docs: https://api.stackexchange.com/docs
+- Stack Overflow API Terms of Use: https://stackoverflow.com/legal/api-terms-of-use
+- Stack Exchange Public Network Terms of Service: https://stackapps.com/legal/terms-of-service/public
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions

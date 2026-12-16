@@ -1,0 +1,75 @@
+name: Stack Overflow Scraper
+description: Run the Stack Overflow Scraper Apify Actor and save Stack Overflow or Stack Exchange question rows plus a plain-text digest for alerts.
+author: benthepythondev
+branding:
+  icon: message-square
+  color: orange
+inputs:
+  apify_token:
+    description: Apify API token with permission to run Actors.
+    required: true
+  search_terms:
+    description: Comma-separated keywords to search for, for example "asyncio, pandas merge".
+    required: false
+    default: asyncio, pandas merge
+  site:
+    description: Stack Exchange site slug, for example stackoverflow, serverfault, superuser or datascience.
+    required: false
+    default: stackoverflow
+  tagged:
+    description: Optional tag filter such as python. Leave empty for no tag filter.
+    required: false
+    default: python
+  sort:
+    description: Result ordering - relevance, votes, activity or creation.
+    required: false
+    default: relevance
+  max_per_term:
+    description: Maximum questions returned per search term (1 to 100).
+    required: false
+    default: '10'
+  min_score:
+    description: Drop questions whose score is below this value.
+    required: false
+    default: '0'
+  only_unanswered:
+    description: Set to true to keep only questions with zero answers.
+    required: false
+    default: 'false'
+  output_path:
+    description: File path for the JSON array of question rows.
+    required: false
+    default: stackoverflow-questions.json
+outputs:
+  count:
+    description: Number of saved question rows returned.
+    value: ${{ steps.run.outputs.count }}
+  digest:
+    description: Plain-text digest of the returned questions, ready for Slack or email.
+    value: ${{ steps.run.outputs.digest }}
+  output_path:
+    description: Path of the written JSON file.
+    value: ${{ steps.run.outputs.output_path }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        SO_SEARCH_TERMS: ${{ inputs.search_terms }}
+        SO_SITE: ${{ inputs.site }}
+        SO_TAGGED: ${{ inputs.tagged }}
+        SO_SORT: ${{ inputs.sort }}
+        SO_MAX_PER_TERM: ${{ inputs.max_per_term }}
+        SO_MIN_SCORE: ${{ inputs.min_score }}
+        SO_ONLY_UNANSWERED: ${{ inputs.only_unanswered }}
+      run: |
+        args=(
+          --output "${{ inputs.output_path }}"
+          --github-output "$GITHUB_OUTPUT"
+        )
+        if [ "${SO_ONLY_UNANSWERED}" = "true" ]; then
+          args+=(--only-unanswered)
+        fi
+        python3 "${{ github.action_path }}/scripts/run_stackoverflow_questions.py" "${args[@]}"
